@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Build, test, and package
         run: scripts/build.sh
         env:
@@ -31,7 +31,7 @@ jobs:
           import hashlib, os, pathlib, subprocess, urllib.request, zipfile
           reference = pathlib.Path(subprocess.check_output(['scripts/prepare-asf.sh'], text=True).strip())
           archive = pathlib.Path(os.environ['RUNNER_TEMP']) / 'ASF-linux-x64.zip'
-          with urllib.request.urlopen('https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/6.3.10.6/ASF-linux-x64.zip', timeout=60) as response:
+          with urllib.request.urlopen('https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/7.0.0.11/ASF-linux-x64.zip', timeout=60) as response:
               archive.write_bytes(response.read())
           expected = next(line.split()[0] for line in (reference.parent / 'SHA512SUMS').read_text().splitlines() if line.rstrip().endswith('ASF-linux-x64.zip'))
           assert hashlib.sha512(archive.read_bytes()).hexdigest() == expected

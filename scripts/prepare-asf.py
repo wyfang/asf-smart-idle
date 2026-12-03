@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 
 
-VERSION = "6.3.10.6"
+VERSION = "7.0.0.11"
 ARCHIVE = "ASF-generic.zip"
 BASE_URL = f"https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/{VERSION}"
 

@@ -19,12 +19,12 @@ An ArchiSteamFarm plugin with manual pins and a fixed approved rotation pool, us
 
 ### Requirements and installation
 
-Current version: **0.4.0**, targeting **ASF 6.3.10.6 / .NET 10**. Version 0.3.0 passed loading and isolated smoke tests in generic and trimmed `linux-x64` hosts. Its native idle-list rotation, outgoing custom text, original-list backup and restoration, and yielding to card farming were also verified with a live account in the official `linux-x64` Docker image. Farming checks covered starting, continuing, stopping, and deferring restoration during farming; a full card-drop cycle was not observed. Version 0.4.0 passed core and rating-service tests, an isolated generic-host smoke test, and a request to the official rating endpoint. Rating-cache persistence and weighted-scheduler restart recovery also passed in the trimmed `linux-x64` host. The new weighted scheduler has not had long-running live-account validation. Other ASF versions and long-running operation remain unverified.
+Version **0.5.0** targets **ASF 7.0.0.11 / .NET 11**. For ASF 6, use SmartIdle 0.4.0. The isolated tests below cover plugin loading, commands, and configuration reads and writes. Long-running operation with a live account remains unverified.
 
-Before upgrading, back up the bot configuration and `SmartIdle-state/`. Restore the matching backup when rolling back: 0.3.0 cannot read the new persisted fields.
+Before upgrading, back up bot configuration and `SmartIdle-state/`. Version 0.5.0 can reuse the existing configuration and state. When rolling back to 0.3.0, restore a backup from that version because it cannot read the persistent fields introduced in 0.4.0.
 
 1. Use the build command below to create `SmartIdle.zip`. If downloading a GitHub Actions artifact, extract the outer artifact archive first.
-2. Stop ASF and extract `SmartIdle.zip` into its `plugins/` directory. The resulting paths must include `plugins/SmartIdle/SmartIdle.dll` and `plugins/SmartIdle/SmartIdle.Core.dll`.
+2. Stop ASF and extract `SmartIdle.zip` into its `plugins/` directory. When upgrading, replace both `plugins/SmartIdle/SmartIdle.dll` and `plugins/SmartIdle/SmartIdle.Core.dll`. Store any backup of the old plugin directory outside `plugins/`.
 3. Merge the following fields into the target bot's JSON configuration, retaining its existing account and other settings. See also the [configuration fragment](./examples/bot.config.fragment.json).
 
 ```json
@@ -152,13 +152,13 @@ Removing a runtime exclusion does not override configuration `Blacklist` entries
 
 ### Build and tests
 
-Install the .NET 10 SDK, Python 3, and curl on macOS or Linux, then run from the project root:
+Install the .NET 11 SDK, Python 3, and curl on macOS or Linux, then run from the project root:
 
 ```sh
 ./scripts/build.sh
 ```
 
-The script downloads the pinned official ASF 6.3.10.6 generic release and checks SHA512, then builds and runs tests before creating the installation archive. Reference dependencies are cached at `~/Library/Caches/asf-smart-idle/6.3.10.6/` on macOS or `${XDG_CACHE_HOME:-$HOME/.cache}/asf-smart-idle/6.3.10.6/` on Linux. The package contains no ASF, .NET, test probe, or game files. Its default destination is `~/Documents/Codex/outputs/asf-smart-idle/v0.4.0/SmartIdle.zip`.
+The script downloads the pinned official ASF 7.0.0.11 generic release and checks SHA512, then builds and runs tests before creating the installation archive. Reference dependencies are cached at `~/Library/Caches/asf-smart-idle/7.0.0.11/` on macOS or `${XDG_CACHE_HOME:-$HOME/.cache}/asf-smart-idle/7.0.0.11/` on Linux. The package contains no ASF, .NET, test probe, or game files. Its default destination is `~/Documents/Codex/outputs/asf-smart-idle/v0.5.0/SmartIdle.zip`.
 
 Run `python3 scripts/smoke-test.py` to check loading and synthetic scheduling/persistence in the real generic host. It uses a temporary directory, disabled synthetic bots and loopback-only IPC, without logging in to Steam. GitHub Actions repeats the check with the official trimmed `linux-x64` release, catching incompatibilities hidden by a complete runtime.
 

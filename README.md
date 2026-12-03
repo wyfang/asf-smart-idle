@@ -19,12 +19,12 @@
 
 ### 运行条件与安装
 
-当前版本 **0.4.0**，编译目标为 **ASF 6.3.10.6 / .NET 10**。0.3.0 曾在 generic 宿主和裁剪后的 `linux-x64` 宿主验证加载与隔离烟测，并在官方 `linux-x64` Docker 的真实账号上验证原生清单换批、自定义文案发送、原名单备份还原及挂卡让位。挂卡测试覆盖开始、持续、停止及期间延后还原，未等待完整掉卡周期。0.4.0 已通过核心与评分服务测试、generic 宿主隔离烟测及官方评分接口请求验证；并在裁剪后的 `linux-x64` 宿主验证评分缓存和加权调度的重启恢复；新增加权调度尚未进行真实账号长期验证。其他 ASF 版本与长时间运行尚未验证。
+当前版本 **0.5.0**，编译目标为 **ASF 7.0.0.11 / .NET 11**。ASF 6 请使用 SmartIdle 0.4.0。下文的隔离测试覆盖插件加载、命令和配置读写。真实账号的长期运行仍待验证。
 
-从旧版本升级前，备份机器人配置和 `SmartIdle-state/`；回退旧版时同时恢复对应备份，0.3.0 无法读取新增的持久字段。
+从旧版本升级前，备份机器人配置和 `SmartIdle-state/`。升级到 0.5.0 时可继续使用现有配置与状态。回退到 0.3.0 时请恢复该版本的备份，因为它无法读取 0.4.0 新增的持久字段。
 
 1. 运行下文构建命令，得到 `SmartIdle.zip`；若从 GitHub Actions 下载构建产物，先解开外层 artifact 压缩包。
-2. 停止 ASF，把 `SmartIdle.zip` 解压到 ASF 的 `plugins/`，最终应有 `plugins/SmartIdle/SmartIdle.dll` 和 `plugins/SmartIdle/SmartIdle.Core.dll`。
+2. 停止 ASF，把 `SmartIdle.zip` 解压到 ASF 的 `plugins/`，升级时一起替换 `plugins/SmartIdle/SmartIdle.dll` 和 `plugins/SmartIdle/SmartIdle.Core.dll`。旧版插件目录的备份请存放在 `plugins/` 之外。
 3. 将以下字段合并进目标机器人的 JSON 配置，保留原有账号和其他字段。示例也见 [配置片段](./examples/bot.config.fragment.json)。
 
 ```json
@@ -152,13 +152,13 @@
 
 ### 构建与测试
 
-在 macOS 或 Linux 安装 .NET 10 SDK、Python 3 和 curl，然后在项目根目录运行：
+在 macOS 或 Linux 安装 .NET 11 SDK、Python 3 和 curl，然后在项目根目录运行：
 
 ```sh
 ./scripts/build.sh
 ```
 
-脚本从官方发布下载固定的 ASF 6.3.10.6 generic 包，验证 SHA512，先编译并运行测试，再生成安装包。引用依赖存放在 macOS 的 `~/Library/Caches/asf-smart-idle/6.3.10.6/` 或 Linux 的 `${XDG_CACHE_HOME:-$HOME/.cache}/asf-smart-idle/6.3.10.6/`。安装包不包含 ASF、.NET、测试探针或游戏文件，默认输出到 `~/Documents/Codex/outputs/asf-smart-idle/v0.4.0/SmartIdle.zip`。
+脚本从官方发布下载固定的 ASF 7.0.0.11 generic 包，验证 SHA512，先编译并运行测试，再生成安装包。引用依赖存放在 macOS 的 `~/Library/Caches/asf-smart-idle/7.0.0.11/` 或 Linux 的 `${XDG_CACHE_HOME:-$HOME/.cache}/asf-smart-idle/7.0.0.11/`。安装包不包含 ASF、.NET、测试探针或游戏文件，默认输出到 `~/Documents/Codex/outputs/asf-smart-idle/v0.5.0/SmartIdle.zip`。
 
 运行 `python3 scripts/smoke-test.py` 可在真实 generic 宿主中执行加载与清单读写探针；它使用临时目录、禁用的合成机器人和仅监听本机的 IPC，不登录 Steam。GitHub Actions 还会用官方 `linux-x64` 裁剪发布包执行同一检查，避免仅在完整运行时通过。
 

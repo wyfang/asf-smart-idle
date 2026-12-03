@@ -12,7 +12,7 @@ import zipfile
 
 def main() -> None:
     project = Path(__file__).resolve().parent.parent
-    binaries = project / "src" / "SmartIdle.Plugin" / "bin" / "Release" / "net10.0"
+    binaries = project / "src" / "SmartIdle.Plugin" / "bin" / "Release" / "net11.0"
     files = {
         "SmartIdle/SmartIdle.dll": binaries / "SmartIdle.dll",
         "SmartIdle/SmartIdle.Core.dll": binaries / "SmartIdle.Core.dll",
@@ -29,7 +29,7 @@ def main() -> None:
         if path.is_file() and not path.is_symlink():
             files[f"SmartIdle/examples/{path.name}"] = path
 
-    default_output = Path.home() / "Documents" / "Codex" / "outputs" / "asf-smart-idle" / "v0.4.0"
+    default_output = Path.home() / "Documents" / "Codex" / "outputs" / "asf-smart-idle" / "v0.5.0"
     output = Path(os.environ.get("OUTPUT_DIR", str(default_output))).expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
     destination = output / "SmartIdle.zip"

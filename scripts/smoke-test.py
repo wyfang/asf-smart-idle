@@ -17,10 +17,13 @@ import urllib.request
 
 def main():
     project = Path(__file__).resolve().parent.parent
-    reference = Path(subprocess.check_output([str(project / "scripts/prepare-asf.sh")], text=True).strip())
-    dotnet = os.environ.get("DOTNET") or shutil.which("dotnet") or str(Path.home() / ".dotnet/dotnet")
     executable = os.environ.get("ASF_SMOKE_EXECUTABLE")
-    host_command = [executable] if executable else [dotnet, str(reference / "ArchiSteamFarm.dll")]
+    if executable:
+        host_command = [executable]
+    else:
+        reference = Path(subprocess.check_output([str(project / "scripts/prepare-asf.sh")], text=True).strip())
+        dotnet = os.environ.get("DOTNET") or shutil.which("dotnet") or str(Path.home() / ".dotnet/dotnet")
+        host_command = [dotnet, str(reference / "ArchiSteamFarm.dll")]
     with tempfile.TemporaryDirectory(prefix="smartidle-host-") as temporary:
         runtime = Path(temporary)
         config = runtime / "config"
@@ -28,13 +31,13 @@ def main():
         config.mkdir()
         plugin.mkdir(parents=True)
         for filename in ("SmartIdle.dll", "SmartIdle.Core.dll"):
-            shutil.copyfile(project / "src/SmartIdle.Plugin/bin/Release/net10.0" / filename, plugin / filename)
-        shutil.copyfile(project / "tests/SmartIdle.HostProbe/bin/Release/net10.0/SmartIdle.HostProbe.dll", plugin / "SmartIdle.HostProbe.dll")
+            shutil.copyfile(project / "src/SmartIdle.Plugin/bin/Release/net11.0" / filename, plugin / filename)
+        shutil.copyfile(project / "tests/SmartIdle.HostProbe/bin/Release/net11.0/SmartIdle.HostProbe.dll", plugin / "SmartIdle.HostProbe.dll")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         password = secrets.token_hex(24)
-        (config / "ASF.json").write_text(json.dumps({"IPC": True, "IPCPassword": password, "Headless": True, "Statistics": False, "UpdatePeriod": 0, "AutoRestart": False}))
+        (config / "ASF.json").write_text(json.dumps({"IPC": True, "IPCPassword": password, "Headless": True, "UpdateChannel": 0, "AutoRestart": False}))
         (config / "IPC.config").write_text(json.dumps({"Kestrel": {"Endpoints": {"HTTP": {"Url": f"http://127.0.0.1:{port}"}}}}))
         (config / "Smoke.json").write_text(json.dumps({"Enabled": False, "SmartIdle": {"Enabled": True}}))
         (config / "Conflict.json").write_text(json.dumps({"Enabled": False, "GamesPlayedWhileIdle": [570], "CustomGamePlayedWhileIdle": "WYFANG.NET", "FarmingPreferences": 129, "SmartIdle": {"Enabled": True}}))

@@ -12,7 +12,7 @@ public sealed class SteamSession(Action<uint>? libraryLockChanged = null) : Clie
 
     public override void HandleMsg(IPacketMsg packetMsg) {
         if (packetMsg.MsgType != EMsg.ClientSharedLibraryLockStatus) return;
-        var message = new ClientMsgProtobuf<CMsgClientSharedLibraryLockStatus>(packetMsg);
+        var message = new ClientMsgProtobuf<CMsgClientSharedLibraryLockStatus>(packetMsg, SteamKitProtobuf.Model);
         libraryLockChanged?.Invoke(message.Body.own_library_locked_by);
     }
 
@@ -75,14 +75,16 @@ public sealed class SteamSession(Action<uint>? libraryLockChanged = null) : Clie
             if (!Closed && msgType == EMsg.ClientGamesPlayedWithDataBlob) {
                 try {
                     var packet = new PacketClientMsgProtobuf(msgType, data);
-                    var message = new ClientMsgProtobuf<CMsgClientGamesPlayed>(packet);
+                    var message = new ClientMsgProtobuf<CMsgClientGamesPlayed>(packet, SteamKitProtobuf.Model);
                     var ids = new List<uint>();
                     var names = new List<string>();
                     int count = 0;
                     foreach (var game in message.Body.games_played) {
                         if (++count > 32) break;
-                        var id = new GameID(game.game_id);
-                        if (id.AppType == GameID.GameType.App && id.AppID != 0) ids.Add(id.AppID);
+                        // The low 24 bits hold the AppID. The next 8 bits are zero for a Steam app.
+                        // Read the wire fields directly because trimmed hosts can omit GameID accessors.
+                        uint appId = (uint) (game.game_id & 0x00FF_FFFF);
+                        if ((game.game_id & 0xFF00_0000) == 0 && appId != 0) ids.Add(appId);
                         if (!string.IsNullOrEmpty(game.game_extra_info)) {
                             string name = game.game_extra_info.Replace('\r', ' ').Replace('\n', ' ');
                             names.Add(name.Length <= 128 ? name : name[..128]);

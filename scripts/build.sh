@@ -11,13 +11,13 @@ elif command -v dotnet >/dev/null 2>&1; then
 elif [[ -x "$HOME/.dotnet/dotnet" ]]; then
     dotnet_cmd="$HOME/.dotnet/dotnet"
 else
-    printf '%s\n' '未找到 .NET 10 SDK；请安装 SDK，或通过 DOTNET 指定 dotnet 可执行文件。' >&2
+    printf '%s\n' '未找到 .NET 11 SDK；请安装 SDK，或通过 DOTNET 指定 dotnet 可执行文件。' >&2
     exit 1
 fi
 
 sdk_version="$("$dotnet_cmd" --version)"
-if [[ "$sdk_version" != 10.* ]]; then
-    printf '需要 .NET 10 SDK，当前为 %s。请通过 DOTNET 指定正确版本。\n' "$sdk_version" >&2
+if [[ "$sdk_version" != 11.* ]]; then
+    printf '需要 .NET 11 SDK，当前为 %s。请通过 DOTNET 指定正确版本。\n' "$sdk_version" >&2
     exit 1
 fi
 

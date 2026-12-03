@@ -28,7 +28,7 @@ internal sealed class BotCoordinator(Bot bot, IdleOptions options, Func<SteamSes
     private volatile bool FarmerYield;
     private bool NativeConfigInitialized;
     private bool ConfigReloadPending;
-    private readonly string ConfigPath = Path.GetFullPath(bot.GetFilePath(Bot.EFileType.Config));
+    private readonly string ConfigPath = Path.GetFullPath(bot.GetFilePath(EBotFileType.Config));
     private long InterruptedAt;
     private long ActiveSince;
     private long ConnectionGeneration;
@@ -42,7 +42,7 @@ internal sealed class BotCoordinator(Bot bot, IdleOptions options, Func<SteamSes
     private DateTimeOffset LastWarning;
     private DateTimeOffset NextManualScan;
     private int LibraryRequests;
-    private bool StartupFarmerPause = bot.BotConfig.FarmingPreferences.HasFlag(BotConfig.EFarmingPreferences.FarmingPausedByDefault);
+    private bool StartupFarmerPause = bot.BotConfig.FarmingPreferences.HasFlag(EFarmingPreferences.FarmingPausedByDefault);
     private uint[] SentGames = [];
     private GameRatingService? RatingService;
     private Task<IReadOnlyDictionary<uint, GameRating>>? RatingRefresh;
@@ -165,7 +165,7 @@ internal sealed class BotCoordinator(Bot bot, IdleOptions options, Func<SteamSes
             }
             ReleaseLease();
             StateAccount = bot.SteamID;
-            var directory = Path.GetDirectoryName(Path.GetFullPath(bot.GetFilePath(Bot.EFileType.Config)))!;
+            var directory = Path.GetDirectoryName(Path.GetFullPath(bot.GetFilePath(EBotFileType.Config)))!;
             StatePath = Path.GetFullPath(Path.Combine(directory, "SmartIdle-state", $"{StateAccount.ToString(CultureInfo.InvariantCulture)}.json"));
             if (!AccountLeases.TryAdd(StatePath, this)) {
                 throw new InvalidOperationException("同一配置目录下的此 Steam 账号已由另一个 SmartIdle 机器人管理；请仅为一个机器人启用插件。");
@@ -411,16 +411,17 @@ internal sealed class BotCoordinator(Bot bot, IdleOptions options, Func<SteamSes
         NextSave = DateTimeOffset.UtcNow.AddMinutes(5);
     }
 
-    internal async Task<string?> CommandAsync(string[] args) {
+    internal async Task<string?> CommandAsync(string[] args, CancellationToken cancellationToken) {
         // Diagnostics must not hold Gate while recording: the scheduler and native ASF
         // continue to run so this observes actual outgoing requests from both writers.
         if (Sequence.Argument(args, 1)?.Equals("TRACE", StringComparison.OrdinalIgnoreCase) == true) {
             try {
-                return getSession() is { } session ? await session.TracePlaybackAsync(CancellationToken.None).ConfigureAwait(false) : "SmartIdle：Steam 会话未就绪。";
-            } catch (OperationCanceledException) { return "SmartIdle：诊断因模块重载或关闭而结束。"; }
+                return getSession() is { } session ? await session.TracePlaybackAsync(cancellationToken).ConfigureAwait(false) : "SmartIdle：Steam 会话未就绪。";
+            } catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return "SmartIdle：诊断因模块重载或关闭而结束。"; }
+            catch (OperationCanceledException) { throw; }
             catch (Exception exception) { return $"SmartIdle：诊断失败：{exception.Message}"; }
         }
-        await Gate.WaitAsync().ConfigureAwait(false);
+        await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {
             if (Stop.IsCancellationRequested) return "SmartIdle：此机器人模块已关闭或重载，请重新执行命令。";
             Accrue();

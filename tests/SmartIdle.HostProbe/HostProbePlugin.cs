@@ -4,7 +4,6 @@ using System.Text.Json;
 using ArchiSteamFarm.Plugins.Interfaces;
 using SmartIdle.Core;
 using SteamKit2;
-using SteamKit2.Internal;
 
 namespace SmartIdle.HostProbe;
 
@@ -15,7 +14,7 @@ public sealed class HostProbePlugin : IPlugin {
     public string Name => "SmartIdle.HostProbe";
     public Version Version => typeof(HostProbePlugin).Assembly.GetName().Version!;
 
-    public async Task OnLoaded() {
+    public async Task OnLoaded(CancellationToken cancellationToken = default) {
         string phase = "temporary-directory";
         string directory = Path.Combine(Path.GetTempPath(), "smartidle-host-probe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -36,24 +35,22 @@ public sealed class HostProbePlugin : IPlugin {
             phase = "playback-packet-parsing";
             uint libraryOwner = 0;
             var session = new SteamSession(id => libraryOwner = id);
-            var libraryPacket = new ClientMsgProtobuf<CMsgClientSharedLibraryLockStatus>(EMsg.ClientSharedLibraryLockStatus);
-            libraryPacket.Body.own_library_locked_by = 123;
-            session.HandleMsg(new PacketClientMsgProtobuf(EMsg.ClientSharedLibraryLockStatus, libraryPacket.Serialize()));
+            // Synthetic packets serialized with the full SteamKit SDK. The trimmed host
+            // retains the receive path but can remove the constructors used to create test packets.
+            byte[] libraryPacket = Convert.FromHexString("BD24008000000000107B");
+            session.HandleMsg(new PacketClientMsgProtobuf(EMsg.ClientSharedLibraryLockStatus, libraryPacket));
             Check(libraryOwner == 123, "Library-lock packet was not dispatched.");
             var prior = new ProbeNetworkListener();
             var trace = new SteamSession.PlaybackTrace(prior);
             trace.OnOutgoingNetworkMessage(EMsg.ClientHeartBeat, []);
             Check(trace.Describe().Contains("未观察到"), "Trace inspected unrelated traffic.");
-            var playbackPacket = new ClientMsgProtobuf<CMsgClientGamesPlayed>(EMsg.ClientGamesPlayedWithDataBlob);
-            playbackPacket.Body.games_played.Add(new CMsgClientGamesPlayed.GamePlayed { game_id = new GameID(11390) });
-            playbackPacket.Body.games_played.Add(new CMsgClientGamesPlayed.GamePlayed {
-                game_extra_info = "WYFANG.NET", game_id = new GameID { AppType = GameID.GameType.Shortcut, ModID = uint.MaxValue }
-            });
-            trace.OnOutgoingNetworkMessage(EMsg.ClientGamesPlayedWithDataBlob, playbackPacket.Serialize());
+            byte[] playbackPacket = Convert.FromHexString(
+                "22150080000000000A09117E2C0000000000000A15112A000002FFFFFFFF3A0A575946414E472E4E4554");
+            trace.OnOutgoingNetworkMessage(EMsg.ClientGamesPlayedWithDataBlob, playbackPacket);
             string traced = trace.Describe();
-            Check(traced.Contains("WYFANG.NET") && traced.Contains("11390") && traced.Contains("ASF/其他插件"), "Trace failed to parse playback.");
+            Check(traced.Contains("WYFANG.NET") && traced.Contains("AppIDs=[11390]") && traced.Contains("ASF/其他插件"), "Trace failed to parse playback.");
             trace.Close();
-            trace.OnOutgoingNetworkMessage(EMsg.ClientGamesPlayedWithDataBlob, playbackPacket.Serialize());
+            trace.OnOutgoingNetworkMessage(EMsg.ClientGamesPlayedWithDataBlob, playbackPacket);
             trace.OnIncomingNetworkMessage(EMsg.ClientHeartBeat, []);
             Check(trace.Describe() == traced && prior.Outgoing == 3 && prior.Incoming == 1, "Trace lifetime or listener forwarding invalid.");
 
